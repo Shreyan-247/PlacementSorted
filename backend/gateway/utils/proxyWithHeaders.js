@@ -16,7 +16,6 @@ export const proxyWithUser =
        "x-user-id"
       ] =
       srcReq.user.userId;
-
     }
 
     return proxyReqOpts;

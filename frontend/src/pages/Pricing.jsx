@@ -58,45 +58,47 @@ export default function Pricing({ user, setUser }) {
                 {
                     planId: plan.title.toLowerCase(),
                 }
-               
+
             );
 
             const options = {
                 key: import.meta.env.VITE_RAZORPAY_KEY_ID,
                 amount: result.data.order.amount,
                 currency: result.data.order.currency,
-                name: "Fresher.AI",
+                name: "PlacementSorted",
                 description: `${plan.title} - ${plan.coins} Interview Coins`,
                 order_id: result.data.order.id,
 
-               handler: async function (response) {
-    try {
-        // Verify Payment
-        await api.post("/api/billing/verify", response);
+                handler: async function (response) {
+                    try {
+                        // Verify Payment
+                        const result = await api.post("/api/billing/verify", response);
 
-        // Add Coins
-        const coinRes = await api.post("/api/auth/add-coins", {
-            coins: plan.coins,
-        });
 
-        // Update User State
-        setUser((prev) => ({
-            ...prev,
-            interviewCoin: coinRes.data.interviewCoin,
-        }));
+                        if (!result.data.success) {
+                            throw new Error(result.data.message || "Payment verification failed");
+                        }
+                        // Add Coins
 
-        alert("Payment Successful 🎉");
-        navigate("/dashboard");
 
-    } catch (error) {
-        console.log(error);
+                        // Update User State
+                        setUser((prev) => ({
+                            ...prev,
+                            interviewCoin: result.data.interviewCoin,
+                        }));
 
-        alert(
-            error?.response?.data?.message ||
-            "Payment verification failed"
-        );
-    }
-},
+                        alert("Payment Successful 🎉");
+                        navigate("/dashboard");
+
+                    } catch (error) {
+                        console.log(error);
+
+                        alert(
+                            error?.response?.data?.message ||
+                            "Payment verification failed"
+                        );
+                    }
+                },
 
                 theme: {
                     color: "#000000",
@@ -124,7 +126,7 @@ export default function Pricing({ user, setUser }) {
                         className="flex cursor-pointer items-center gap-1.5"
                     >
                         <span className="text-base font-extrabold tracking-tight text-[#0A0A0A]">
-                            Fresher.AI
+                            PlacementSorted
                         </span>
 
                         <span className="hidden rounded bg-black/5 px-1.5 py-0.5 text-[10px] text-black/50 sm:block">

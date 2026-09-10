@@ -20,7 +20,6 @@ export const isAuth = async (
           message:
             "Unauthorized",
         });
-
     }
 
     const session =

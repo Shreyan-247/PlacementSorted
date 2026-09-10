@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import razorpay from "../configs/razorpay.js";
 import Payment from "../models/billing.model.js";
-
+import axios from "axios";
 
 
 
@@ -107,10 +107,15 @@ export const verifyPayment = async (req, res) => {
     payment.razorpaySignature = razorpay_signature;
 
     await payment.save();
+    const coinRes = await axios.post(`${process.env.AUTH_SERVICE_URL}/add-coins`, {
+      userId: payment.userId,
+      coins: payment.interviewCoins,
+    });
 
     res.status(200).json({
       success: true,
       message: "Payment successful",
+      interviewCoin: coinRes.data.interviewCoin
     });
 
   } catch (error) {
