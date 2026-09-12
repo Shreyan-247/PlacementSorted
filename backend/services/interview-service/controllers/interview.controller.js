@@ -185,23 +185,15 @@ export const submitAnswer = async (req, res) => {
     // -----------------------------------
 
     const result = await graph.invoke({
-
       action: "feedback",
-
       question: currentQuestion.question,
-
+      questionIndex: index,          // ← new
       answer,
-
       difficulty: currentQuestion.difficulty,
-
       completed,
-
       role: interview.role,
-
       type: interview.type,
-
-      questions: interview.questions,
-
+      questions: interview.questions.map((q) => q.toObject()),  // ← was interview.questions 
     });
 
     // -----------------------------------

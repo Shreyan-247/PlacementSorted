@@ -24,14 +24,14 @@ const moduleSchema = new mongoose.Schema(
     },
 
     youtube: {
-    type: String,
-    default: "",
-},
+      type: String,
+      default: "",
+    },
 
-article: {
-    type: String,
-    default: "",
-},
+    article: {
+      type: String,
+      default: "",
+    },
   },
   {
     _id: false,

@@ -177,20 +177,31 @@ const sessionId = req.cookies?.session;
 
 export const addCoins = async (req, res) => {
   try {
-    const sessionId = req.cookies?.session;
+    // Only a trusted backend (billing-service, after verifying a payment)
+    // may credit coins — proven with a shared secret known only internally.
+    const internalSecret = req.headers["x-internal-secret"];
 
-    const session = await redis.get(`session:${sessionId}`);
-
-    if (!session) {
-      return res.status(401).json({
+    if (
+      !internalSecret ||
+      !process.env.INTERNAL_SERVICE_SECRET ||
+      internalSecret !== process.env.INTERNAL_SERVICE_SECRET
+    ) {
+      return res.status(403).json({
         success: false,
-        message: "Session expired",
+        message: "Forbidden",
       });
     }
 
-    const sessionData = JSON.parse(session);
+    // Caller is a service, not a logged-in browser — no session cookie
+    // to trust, so identify the user explicitly.
+    const { userId, coins } = req.body;
 
-    const { coins } = req.body;
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        message: "userId is required",
+      });
+    }
 
     if (!coins || coins <= 0) {
       return res.status(400).json({
@@ -199,7 +210,7 @@ export const addCoins = async (req, res) => {
       });
     }
 
-    const user = await User.findById(sessionData.userId);
+    const user = await User.findById(userId);
 
     if (!user) {
       return res.status(404).json({
@@ -212,18 +223,31 @@ export const addCoins = async (req, res) => {
 
     await user.save();
 
-    // Update Redis Session
-    await redis.set(
-      `session:${sessionId}`,
-      JSON.stringify({
-        userId: user._id,
-        name: user.name,
-        email: user.email,
-        interviewCoin: user.interviewCoin,
-      }),
-      "EX",
-      60 * 60 * 24 * 7
-    );
+    // If this user has an active session, refresh it — best-effort only.
+    try {
+      const sessionId = req.cookies?.session;
+      if (sessionId) {
+        const session = await redis.get(`session:${sessionId}`);
+        if (session) {
+          const sessionData = JSON.parse(session);
+          if (String(sessionData.userId) === String(user._id)) {
+            await redis.set(
+              `session:${sessionId}`,
+              JSON.stringify({
+                userId: user._id,
+                name: user.name,
+                email: user.email,
+                interviewCoin: user.interviewCoin,
+              }),
+              "EX",
+              60 * 60 * 24 * 7
+            );
+          }
+        }
+      }
+    } catch (sessionError) {
+      console.log("Session refresh skipped:", sessionError.message);
+    }
 
     return res.status(200).json({
       success: true,

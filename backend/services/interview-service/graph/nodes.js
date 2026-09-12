@@ -32,24 +32,21 @@ export async function interviewNode(state) {
 
 // ------------------------------------------------
 // Feedback Node
-// ------------------------------------------------
+// -------------------------------------------- ----
 
 export async function feedbackNode(state) {
-
     const feedback = await feedbackAgent({
-
         question: state.question,
-
         answer: state.answer,
-
         difficulty: state.difficulty,
-
     });
 
-    return {
-        feedback,
-    };
+    const updatedQuestions = state.questions.map((question, index) => {
+        if (index !== state.questionIndex) return question;
+        return { ...question, userAnswer: state.answer, feedback };
+    });
 
+    return { feedback, questions: updatedQuestions };
 }
 
 // ------------------------------------------------

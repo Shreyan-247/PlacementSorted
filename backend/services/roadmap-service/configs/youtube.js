@@ -7,8 +7,8 @@ const BASE_URL = "https://www.googleapis.com/youtube/v3/search";
 const searchVideo = async (topic) => {
   try {
 
-    // 1. Search Virtual Code first
-    let query = `Virtual Code ${topic}`;
+    // 1. Search Apna College first
+    let query = `Apna College ${topic}`;
 
     let { data } = await axios.get(BASE_URL, {
       params: {
@@ -20,14 +20,14 @@ const searchVideo = async (topic) => {
       },
     });
 
-    // If Virtual Code has a result
+    // If Apna College has a result
     if (data.items.length > 0) {
       const video = data.items[0];
 
       if (
         video.snippet.channelTitle
           .toLowerCase()
-          .includes("virtual code")
+          .includes("apna college")
       ) {
         return {
           title: video.snippet.title,

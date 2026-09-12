@@ -41,10 +41,10 @@ export const generateRoadmap = async (req, res) => {
     });
 
 
-    // Single roadmap cache
+    // Single roadmap cache (scoped by userId so it can't be read by another user)
 
 await redis.set(
-    `roadmap:${roadmap._id}`,
+    `roadmap:${userId}:${roadmap._id}`,
     JSON.stringify(roadmap),
     "EX",
     60 * 60
@@ -120,7 +120,12 @@ export const getRoadmapById = async (req, res) => {
         const { id } = req.params;
         const userId = req.headers["x-user-id"];
 
-        const cache = await redis.get(`roadmap:${id}`);
+        // Cache key is scoped by userId, not just the roadmap id — otherwise a
+        // cache hit would skip the ownership check below and leak another
+        // user's roadmap to anyone who knows/guesses its id.
+        const cacheKey = `roadmap:${userId}:${id}`;
+
+        const cache = await redis.get(cacheKey);
 
         if (cache) {
 
@@ -147,7 +152,7 @@ export const getRoadmapById = async (req, res) => {
         }
 
         await redis.set(
-            `roadmap:${id}`,
+            cacheKey,
             JSON.stringify(roadmap),
             "EX",
             60 * 60

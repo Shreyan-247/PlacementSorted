@@ -1,11 +1,6 @@
 import crypto from "crypto";
 import razorpay from "../configs/razorpay.js";
 import Payment from "../models/billing.model.js";
-import axios from "axios";
-
-
-
-
 
 const PLANS = {
   starter: {
@@ -107,15 +102,28 @@ export const verifyPayment = async (req, res) => {
     payment.razorpaySignature = razorpay_signature;
 
     await payment.save();
-    const coinRes = await axios.post(`${process.env.AUTH_SERVICE_URL}/add-coins`, {
-      userId: payment.userId,
-      coins: payment.interviewCoins,
-    });
+
+    // Credit coins via auth-service, using only trusted server-side
+    // values from this Payment doc — never anything from the client.
+    try {
+      await fetch(`${process.env.AUTH_SERVICE_URL}/add-coins`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-internal-secret": process.env.INTERNAL_SERVICE_SECRET,
+        },
+        body: JSON.stringify({
+          userId: payment.userId,
+          coins: payment.interviewCoins,
+        }),
+      });
+    } catch (creditError) {
+      console.log("Coin credit call failed:", creditError.message);
+    }
 
     res.status(200).json({
       success: true,
       message: "Payment successful",
-      interviewCoin: coinRes.data.interviewCoin
     });
 
   } catch (error) {

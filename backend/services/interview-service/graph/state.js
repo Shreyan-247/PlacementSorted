@@ -26,6 +26,8 @@ const InterviewState = Annotation.Root({
 
     completed: Annotation(),
 
+    questionIndex: Annotation(),
+
 });
 
 export default InterviewState;
